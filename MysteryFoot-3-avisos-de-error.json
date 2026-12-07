@@ -1,0 +1,73 @@
+{
+  "name": "MysteryFoot · 3 · Avisos de error",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "078bbae8-b1a2-4955-b2ac-7072d366a871",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "MAIL_DE_JUAN@ejemplo.com",
+        "subject": "={{ '[MysteryFoot] Falló el workflow ' + $json.workflow.name }}",
+        "emailType": "text",
+        "message": "={{ 'Falló: ' + $json.workflow.name + '\\nNodo: ' + ($json.execution.lastNodeExecuted ?? '-') + '\\nError: ' + ($json.execution.error?.message ?? '-') + '\\nEjecución: ' + ($json.execution.url ?? '-') + '\\n\\nRevisá si algún cliente quedó sin respuesta.' }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "a34180dd-0952-472a-90f3-a5a1c2a3dd68",
+      "name": "Avisar a Juan (Gmail)",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        240,
+        200
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "",
+          "name": "Gmail"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Workflow de errores\nSe asigna en *Settings → Error workflow* de los workflows 1 y 2. Si cualquiera se rompe y nada lo atajó, Juan recibe un mail con el nodo, el error y el enlace a la ejecución.",
+        "height": 200,
+        "width": 420
+      },
+      "id": "a39a4c22-ab96-4d92-8f2e-ac8b07052d4e",
+      "name": "Nota 4899",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -80
+      ]
+    }
+  ],
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Avisar a Juan (Gmail)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

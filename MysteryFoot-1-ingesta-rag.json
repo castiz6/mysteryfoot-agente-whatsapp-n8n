@@ -1,0 +1,277 @@
+{
+  "name": "MysteryFoot · 1 · Ingesta del RAG",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "586839b2-66b3-4f72-a1f7-65ed0b102586",
+      "name": "Ejecutar ingesta",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "delete from documents;",
+        "options": {}
+      },
+      "id": "6849ed62-7b3b-4406-894a-1f286965e90c",
+      "name": "Vaciar documentos anteriores",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        220,
+        300
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "",
+          "name": "Supabase Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "1yrfSSJwYJdi-swLd_4p_2SasrCH3bGkf6YzoVTyssi4",
+          "mode": "id"
+        },
+        "options": {
+          "googleFileConversion": {
+            "conversion": {
+              "docsToFormat": "text/plain"
+            }
+          }
+        }
+      },
+      "id": "c70ba1b1-8e2c-4f21-865c-76709619d5a6",
+      "name": "Descargar base de conocimiento",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        440,
+        300
+      ],
+      "alwaysOutputData": false,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "",
+          "name": "Google Drive"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "tableName": {
+          "__rl": true,
+          "value": "documents",
+          "mode": "list",
+          "cachedResultName": "documents"
+        },
+        "options": {
+          "queryName": "match_documents"
+        }
+      },
+      "id": "d913a434-458c-4ea2-b6c4-4ac535f271ac",
+      "name": "Supabase Vector Store (insertar)",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreSupabase",
+      "typeVersion": 1.1,
+      "position": [
+        680,
+        300
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "",
+          "name": "Supabase"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelName": "embed-multilingual-v3.0"
+      },
+      "id": "0ae3a230-aef8-4934-ba2d-d344407c3d89",
+      "name": "Embeddings Cohere",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsCohere",
+      "typeVersion": 1,
+      "position": [
+        600,
+        520
+      ],
+      "credentials": {
+        "cohereApi": {
+          "id": "",
+          "name": "Cohere"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "dataType": "binary",
+        "options": {
+          "metadata": {
+            "metadataValues": [
+              {
+                "name": "fuente",
+                "value": "base-conocimiento-mysteryfoot"
+              }
+            ]
+          }
+        }
+      },
+      "id": "6f5223df-cb83-4c24-bb30-716c103a981e",
+      "name": "Default Data Loader",
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1,
+      "position": [
+        780,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "chunkSize": 600,
+        "chunkOverlap": 80,
+        "options": {}
+      },
+      "id": "2340c123-4bb8-4e14-89d2-bc995eb95288",
+      "name": "Text Splitter (600 / 80)",
+      "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
+      "typeVersion": 1,
+      "position": [
+        860,
+        720
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select count(*) as fragmentos_guardados, min(length(content)) as caracteres_min, max(length(content)) as caracteres_max, (select vector_dims(embedding) from documents limit 1) as dimensiones from documents;",
+        "options": {}
+      },
+      "id": "0a99ad14-cc88-47ba-8cb6-21f1bb84fc54",
+      "name": "Contar fragmentos guardados",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        960,
+        300
+      ],
+      "executeOnce": true,
+      "credentials": {
+        "postgres": {
+          "id": "",
+          "name": "Supabase Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Ingesta del RAG\nSe corre a mano cada vez que cambia el Google Doc.\n\n1. **Vaciar** la tabla para que una segunda corrida no duplique fragmentos (idempotencia).\n2. **Descargar** el Doc como texto plano.\n3. **Partir** en fragmentos de 600 caracteres con 80 de solapamiento: cada sección del Doc entra entera o en 2 partes.\n4. **Embeddings Cohere** multilingüe (1024 dim.) y guardar en Supabase.\n5. **Contar**: cuántos fragmentos quedaron en Supabase, su largo y las dimensiones del vector.",
+        "height": 300,
+        "width": 520
+      },
+      "id": "11e000ca-b6b0-4f30-ae16-68e29dccd157",
+      "name": "Nota 9239",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -40
+      ]
+    }
+  ],
+  "connections": {
+    "Ejecutar ingesta": {
+      "main": [
+        [
+          {
+            "node": "Vaciar documentos anteriores",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Vaciar documentos anteriores": {
+      "main": [
+        [
+          {
+            "node": "Descargar base de conocimiento",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Descargar base de conocimiento": {
+      "main": [
+        [
+          {
+            "node": "Supabase Vector Store (insertar)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Supabase Vector Store (insertar)": {
+      "main": [
+        [
+          {
+            "node": "Contar fragmentos guardados",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Cohere": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Supabase Vector Store (insertar)",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Default Data Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Supabase Vector Store (insertar)",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Text Splitter (600 / 80)": {
+      "ai_textSplitter": [
+        [
+          {
+            "node": "Default Data Loader",
+            "type": "ai_textSplitter",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}
